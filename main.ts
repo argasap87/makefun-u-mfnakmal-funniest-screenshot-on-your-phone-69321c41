@@ -33,6 +33,16 @@ if (
 }
 const width = buf.readUInt32BE(16);
 const height = buf.readUInt32BE(20);
+// Whole-PNG gate: a truncated file has no IEND trailer. The last 12 bytes
+// must be the IEND chunk: length 0, type "IEND", CRC AE 42 60 82.
+if (
+  buf.length < 12 ||
+  buf.readUInt32BE(buf.length - 12) !== 0 ||
+  buf.toString("ascii", buf.length - 8, buf.length - 4) !== "IEND" ||
+  buf.readUInt32BE(buf.length - 4) !== 0xae426082
+) {
+  throw new Error(`${IMAGE} is truncated: missing PNG IEND trailer`);
+}
 if (buf.length > MAX_BYTES) {
   throw new Error(`entry is ${buf.length} bytes, over the 1 MiB gate`);
 }
